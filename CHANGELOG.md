@@ -6,6 +6,8 @@
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-06-23
+
 ### Added
 - Инструмент `get_page_body` (`getpage`) — тело страницы без `<head>`, ссылки на Tilda CDN.
 - Инструмент `get_page_export_body` (`getpageexport`) — экспорт тела страницы с локализованными ассетами `{from,to}` для вставки в свой шаблон/CMS. Завершает покрытие всех 7 методов Tilda API.

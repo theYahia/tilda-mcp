@@ -10,7 +10,7 @@ import {
   getPageExportBodySchema, handleGetPageExportBody,
 } from "./tools/pages.js";
 
-export const VERSION = "1.1.0";
+export const VERSION = "1.2.0";
 
 // Single source of truth for the tool set — used by both transports and /health.
 export const TOOL_NAMES = [
