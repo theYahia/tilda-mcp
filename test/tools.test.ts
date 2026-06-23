@@ -4,7 +4,12 @@ import {
   handleGetProjectInfo,
   handleGetPages,
   handleGetPage,
+  handleGetPageBody,
   handleGetPageExport,
+  handleGetPageExportBody,
+  getPageSchema,
+  getPagesSchema,
+  getProjectInfoSchema,
 } from "../src/tools/pages.js";
 
 // Mock fetch globally
@@ -93,6 +98,87 @@ describe("get_page_export", () => {
     const url = mockFetch.mock.calls[0][0] as string;
     expect(url).toContain("getpagefullexport");
     expect(url).toContain("pageid=10");
+  });
+});
+
+describe("get_page_body", () => {
+  it("calls the getpage (body-only) endpoint", async () => {
+    const page = { id: "10", title: "Home", html: "<div>Body</div>" };
+    mockFetch.mockReturnValueOnce(okResponse(page));
+
+    const out = await handleGetPageBody({ pageid: "10" });
+    expect(JSON.parse(out)).toEqual(page);
+    const url = mockFetch.mock.calls[0][0] as string;
+    expect(url).toContain("/getpage/");
+    expect(url).not.toContain("getpagefull");
+    expect(url).toContain("pageid=10");
+  });
+});
+
+describe("get_page_export_body", () => {
+  it("calls the getpageexport (body export) endpoint", async () => {
+    const exp = { id: "10", title: "Home", html: "<div>Body</div>", img: [{ from: "a", to: "b" }] };
+    mockFetch.mockReturnValueOnce(okResponse(exp));
+
+    const out = await handleGetPageExportBody({ pageid: "10" });
+    expect(JSON.parse(out)).toEqual(exp);
+    const url = mockFetch.mock.calls[0][0] as string;
+    expect(url).toContain("/getpageexport/");
+    expect(url).not.toContain("getpagefullexport");
+    expect(url).toContain("pageid=10");
+  });
+});
+
+describe("webconfig", () => {
+  it("forwards webconfig to getprojectinfo", async () => {
+    mockFetch.mockReturnValueOnce(okResponse({ id: "1" }));
+    await handleGetProjectInfo({ projectid: "1", webconfig: "nginx" });
+    const url = mockFetch.mock.calls[0][0] as string;
+    expect(url).toContain("webconfig=nginx");
+  });
+
+  it("omits webconfig when not provided", async () => {
+    mockFetch.mockReturnValueOnce(okResponse({ id: "1" }));
+    await handleGetProjectInfo({ projectid: "1" });
+    const url = mockFetch.mock.calls[0][0] as string;
+    expect(url).not.toContain("webconfig");
+  });
+});
+
+describe("metadata_only", () => {
+  it("strips html/css/js and summarizes them", async () => {
+    const page = { id: "10", title: "Home", html: "<h1>Hi</h1>", css: ".a{}", js: "var x=1", alias: "/home" };
+    mockFetch.mockReturnValueOnce(okResponse(page));
+
+    const out = JSON.parse(await handleGetPage({ pageid: "10", metadata_only: true }));
+    expect(out.html).toBeUndefined();
+    expect(out.css).toBeUndefined();
+    expect(out.js).toBeUndefined();
+    expect(out.id).toBe("10");
+    expect(out.alias).toBe("/home");
+    expect(out.html_info).toContain("символов");
+  });
+
+  it("returns full content when metadata_only is false/omitted", async () => {
+    const page = { id: "10", title: "Home", html: "<h1>Hi</h1>" };
+    mockFetch.mockReturnValueOnce(okResponse(page));
+    const out = JSON.parse(await handleGetPage({ pageid: "10" }));
+    expect(out.html).toBe("<h1>Hi</h1>");
+  });
+});
+
+describe("input validation", () => {
+  it("rejects empty pageid", () => {
+    expect(getPageSchema.safeParse({ pageid: "" }).success).toBe(false);
+  });
+  it("rejects empty projectid", () => {
+    expect(getPagesSchema.safeParse({ projectid: "" }).success).toBe(false);
+  });
+  it("rejects invalid webconfig value", () => {
+    expect(getProjectInfoSchema.safeParse({ projectid: "1", webconfig: "apache" }).success).toBe(false);
+  });
+  it("accepts valid webconfig value", () => {
+    expect(getProjectInfoSchema.safeParse({ projectid: "1", webconfig: "htaccess" }).success).toBe(true);
   });
 });
 
